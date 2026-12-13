@@ -1215,6 +1215,25 @@ Dependabot security updates 關著；private vulnerability reporting 開著；�
 這次沒有要修的，所以沒有開 `fix/` 分支。新加的 `.github/dependabot.yml` 在 zizmor 的 `auditor` 模式下原本有一筆
 `dependabot-cooldown`（中），加了 7 天的 cooldown 之後是 0（計畫只寫了三個欄位，cooldown 是執行時加的）。
 
+### 1.0.0rc2 的合併、tag 與上傳（2026-12-11 到 12-12）
+
+- 發版 PR #93：`main`（#92 合併後的 `e84fc2c`）先併進分支（`63203fa`，沒有改到檔案）。日期改成 2026-12-11（`c524881`，見裁決 25）。CI 十一項在 `c524881` 上全過，使用者說「Merge and tag」後合併（`1d8c1ce`，UTC 2026-12-11 17:22）；合併 commit 的樹與 `c524881` 相同。
+- 推 tag 之前查過：`pypi` environment 在（核准者 `eric20041027`、只允許 `v*` tag），origin 上只有 `v1.0.0rc1` 這個 `v1.0.0*` tag，PyPI 上沒有 `1.0.0rc2`。annotated tag `v1.0.0rc2`（訊息 `mlverify 1.0.0rc2`，與 rc1 同格式）打在 `1d8c1ce` 上並推上去（UTC 2026-12-11 17:23）。
+- `Publish`（run `48835654691`）的 build job 通過：建置、`check_dist.py`（發行名、tag、3.11 與 3.14 的 smoke）、`twine check --strict`。上傳 job 停在 `pypi` environment 等核准。使用者前三次說已核准時，API 讀到的核准數都是 0，job 還在等；再核准一次才生效，上傳 job 在 UTC 2026-12-12 16:16 跑完。1.0.0 時，使用者說核准之後先讀一次 run 的 `approvals` 再往下做。
+- PyPI 上（UTC 2026-12-12 16:16）：`mlverify-1.0.0rc2-py3-none-any.whl`（639,802 bytes，sha256 `c32c7cc7501b912bb1c6e111518a21f4935be1997f705cc025f1c25cae283e2a`）與 `mlverify-1.0.0rc2.tar.gz`（567,055 bytes，sha256 `ed8032c982e95b8b733568a4777297cf0d5797ed5022eeba37ea3ded971e3112`）。上傳 job 下載 `dist` artifact 時比對了 build job 記下的 digest，上傳前印出的兩個 sha256 與 PyPI 上的相同，所以上傳的就是 build job 檢查過的那兩個檔。兩個檔都有 PEP 740 attestation（PyPI 的 integrity API 回 200）。頁面有 Pre-release 標示，`requires_python` 是 `>=3.11`，摘要是新的那一句；說明是改寫後的 README，沒有圖，也沒有相對連結。
+- 照 README 的三行在乾淨環境跑（Windows 11，`uv venv --seed` 建的新 venv、`--no-cache-dir`，下載用 `curl`；`MLVERIFY_DATA_ROOT` 指向空目錄，免得碰到這台機器設的 `C:/vcp-data`）：
+  - Python 3.11.16 與 3.14.7 都裝到 `mlverify-1.0.0rc2` 與 `pillow-13.0.0`；`mlverify version` 是 `VERDICT cmd=version status=OK version=1.0.0rc2 build=1.0.0rc2`。
+  - tag 上的 `examples/quickstart.py` 兩次都 exit 0，第 11 步的判決 PASS（`bases_positive=2`），沒有 FAIL 或 ABORT 的 VERDICT。
+  - 這次沒有在 Linux 另外跑：wheel 是純 Python，build job 的 smoke 已在 ubuntu 上用 3.11 與 3.14 裝過 wheel、跑過 `mlverify version`。
+- 使用者說「建 Release」：GitHub Release「mlverify 1.0.0rc2」用 `gh release create v1.0.0rc2 --verify-tag --prerelease` 建立（UTC 2026-12-12 19:17），標成 pre-release，所以 Latest 仍是 `v0.18.0`。內文是 tag 上 `CHANGELOG.md` 的 `[1.0.0rc2]` 條目，逐字相同（1,922 字）；tag 指向 `1d8c1ce`。
+- `.github/dependabot.yml` 進了 `main` 之後，Dependabot 在 UTC 2026-12-11 17:23 開了四個 PR（#95–#98），把 `actions/checkout`、`actions/upload-artifact`、`actions/download-artifact`、`astral-sh/setup-uv` 各升到新的大版本。還沒看。它們只改 workflow，不進發行檔，可以在 rc 期間處理。
+- `docs/assets/readme/` 的六個檔照舊留著：1.0.0rc1 在 PyPI 上的頁面仍從 `main` 讀它們，1.0.0 上了 PyPI 之後才刪（計畫的 E 部分）。
+- 還沒做的：W10 的投稿（計畫的 B2–B4）；曝光草稿裡的版本字樣從 rc1 改成 rc2；rc 期間到 2027-01-04，`1.0.0` 預定 2027-01-05。
+
+裁決：
+
+25. **條目日期用 tag 那天的本地日期。** 發版 commit 寫的是 2026-12-10，tag 到本地日期 2026-12-11 才打；rc1 的條目也是 tag 那天的日期。所以條目、`HANDOVER.md` 與 `CODEX_PROMPT.md` 改成 2026-12-11，資安掃描與第 9 步的紀錄留在 2026-12-10，那是做的日子。代價：多跑一次 CI。
+
 ### 開放待辦
 
 - 公開 Python API 的清單在 rc 期間若要增減（例如 notebook 用的 API、`register_generated`），在 1.0.0 之前決定；1.0.0 之後拿掉清單上的名稱就是 MAJOR。
